@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from enum import StrEnum
 
 from sqlalchemy import Date, DateTime, Enum, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -13,6 +14,11 @@ class Base(DeclarativeBase):
     pass
 
 
+def db_enum(enum_class: type[StrEnum], name: str) -> Enum:
+    """Store the values ("google_play"), as the migration defines them, not the member names ("GOOGLE_PLAY")."""
+    return Enum(enum_class, name=name, values_callable=lambda members: [member.value for member in members])
+
+
 class AppRecord(Base):
     __tablename__ = "apps"
     __table_args__ = (
@@ -23,12 +29,12 @@ class AppRecord(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    store: Mapped[StoreEnum] = mapped_column(Enum(StoreEnum, name="store_enum"), nullable=False)
+    store: Mapped[StoreEnum] = mapped_column(db_enum(StoreEnum, "store_enum"), nullable=False)
     app_id: Mapped[str] = mapped_column(String(255), nullable=False)
     package_name: Mapped[str | None] = mapped_column(String(255))
     app_name: Mapped[str] = mapped_column(String(255), nullable=False)
     content_type: Mapped[ContentTypeEnum | None] = mapped_column(
-        Enum(ContentTypeEnum, name="content_type_enum")
+        db_enum(ContentTypeEnum, "content_type_enum")
     )
     genre: Mapped[str | None] = mapped_column(String(255))
     developer_name: Mapped[str | None] = mapped_column(String(255))
@@ -45,12 +51,12 @@ class AppRecord(Base):
     support_url: Mapped[str | None] = mapped_column(Text)
     privacy_url: Mapped[str | None] = mapped_column(Text)
     contact_source: Mapped[ContactSourceEnum] = mapped_column(
-        Enum(ContactSourceEnum, name="contact_source_enum"),
+        db_enum(ContactSourceEnum, "contact_source_enum"),
         default=ContactSourceEnum.NOT_FOUND,
         nullable=False,
     )
     scan_status: Mapped[ScanStatusEnum] = mapped_column(
-        Enum(ScanStatusEnum, name="scan_status_enum"),
+        db_enum(ScanStatusEnum, "scan_status_enum"),
         default=ScanStatusEnum.QUEUED,
         nullable=False,
     )
@@ -74,7 +80,7 @@ class ScanRecord(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     app_ref: Mapped[int | None] = mapped_column(ForeignKey("apps.id", ondelete="CASCADE"))
     status: Mapped[ScanStatusEnum] = mapped_column(
-        Enum(ScanStatusEnum, name="scan_status_enum"), nullable=False
+        db_enum(ScanStatusEnum, "scan_status_enum"), nullable=False
     )
     source_type: Mapped[str] = mapped_column(String(128), nullable=False)
     scanned_at: Mapped[datetime] = mapped_column(

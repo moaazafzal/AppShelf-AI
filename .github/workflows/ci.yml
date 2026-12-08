@@ -30,6 +30,22 @@ jobs:
 
   api:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: appshelf
+          POSTGRES_PASSWORD: appshelf
+          POSTGRES_DB: appshelf
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U appshelf"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://appshelf:appshelf@localhost:5432/appshelf
     steps:
       - uses: actions/checkout@v5
 
@@ -48,3 +64,12 @@ jobs:
       - name: Pytest
         run: python -m pytest apps/api/tests
 
+      - name: Migrate an empty database and load the demo data
+        working-directory: apps/api
+        env:
+          PYTHONPATH: .
+        run: |
+          alembic upgrade head
+          python scripts/seed_demo_data.py
+          alembic downgrade base
+          alembic upgrade head

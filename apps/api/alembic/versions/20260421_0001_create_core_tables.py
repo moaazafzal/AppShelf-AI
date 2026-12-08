@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
 
 
 revision = "20260421_0001"
@@ -17,16 +18,21 @@ branch_labels = None
 depends_on = None
 
 
-store_enum = sa.Enum("google_play", "app_store", name="store_enum")
-content_type_enum = sa.Enum("app", "game", name="content_type_enum")
-contact_source_enum = sa.Enum(
+# create_type=False: upgrade() creates the types once. Otherwise create_table() creates them a second time
+# and fails with 'type "store_enum" already exists'.
+store_enum = postgresql.ENUM("google_play", "app_store", name="store_enum", create_type=False)
+content_type_enum = postgresql.ENUM("app", "game", name="content_type_enum", create_type=False)
+contact_source_enum = postgresql.ENUM(
     "Google Play listing",
     "App Store linked support page",
     "App Store linked developer website",
     "Not found",
     name="contact_source_enum",
+    create_type=False,
 )
-scan_status_enum = sa.Enum("queued", "running", "success", "partial", "error", name="scan_status_enum")
+scan_status_enum = postgresql.ENUM(
+    "queued", "running", "success", "partial", "error", name="scan_status_enum", create_type=False
+)
 
 
 def upgrade() -> None:
